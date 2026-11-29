@@ -19,7 +19,7 @@ const en = {
   'common.today': 'Today',
   'common.yesterday': 'Yesterday',
   'common.optional': 'optional',
-  'common.demo': 'Demo mode: the server has no GEMINI_API_KEY, so AI answers are samples.',
+  'common.demo': 'Demo mode: the server has no AI key, so AI answers are samples.',
 
   'macro.protein': 'Protein',
   'macro.fat': 'Fat',
@@ -243,7 +243,7 @@ const ru: Record<Key, string> = {
   'common.today': 'Сегодня',
   'common.yesterday': 'Вчера',
   'common.optional': 'необязательно',
-  'common.demo': 'Демо-режим: на сервере нет GEMINI_API_KEY, поэтому ответы ИИ — примеры.',
+  'common.demo': 'Демо-режим: на сервере нет ключа ИИ, поэтому ответы ИИ — примеры.',
 
   'macro.protein': 'Белки',
   'macro.fat': 'Жиры',

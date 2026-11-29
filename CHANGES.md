@@ -27,3 +27,12 @@
 mobile-v2:  npm install && npx expo start
 backend-v2: тот же запуск, что у backend (Docker/Maven). В docker-compose.yml в корне репозитория
             путь backend нужно заменить на backend-v2, если запускаешь через него.
+
+## ИИ по фото еды: модель Claude
+- Добавлен `ClaudeClient` (Anthropic). Если задан `ANTHROPIC_API_KEY`, ИИ-тренер и распознавание еды по фото работают на Claude (модель по умолчанию `claude-sonnet-5-5`, меняется через `CLAUDE_MODEL`).
+- Приоритет: ключ Claude -> ключ Gemini -> демо-режим.
+
+## Бесплатный ИИ: GitHub Models
+- `GithubModelsClient`: бесплатные модели GitHub (по умолчанию `openai/gpt-4.1`, умеет читать фото) по токену GitHub.
+- Переменные: `GITHUB_MODELS_TOKEN`, `GITHUB_MODEL`.
+- Порядок выбора ИИ: ANTHROPIC_API_KEY -> GITHUB_MODELS_TOKEN -> GEMINI_API_KEY -> демо.

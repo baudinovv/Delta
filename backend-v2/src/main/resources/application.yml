@@ -24,3 +24,7 @@ delta:
   ai:
     gemini-api-key: ${GEMINI_API_KEY:}
     model: ${GEMINI_MODEL:gemini-2.5-flash}
+    anthropic-api-key: ${ANTHROPIC_API_KEY:}
+    claude-model: ${CLAUDE_MODEL:claude-sonnet-5-5}
+    github-token: ${GITHUB_MODELS_TOKEN:}
+    github-model: ${GITHUB_MODEL:openai/gpt-4.1}

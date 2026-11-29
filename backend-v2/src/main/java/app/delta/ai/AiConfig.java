@@ -1,19 +1,31 @@
 package app.delta.ai;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
 public class AiConfig {
+
+    private static final Logger log = LoggerFactory.getLogger(AiConfig.class);
+
     @Bean
     public AiClient aiClient(AiProperties props, ObjectMapper json) {
+        if (props.hasClaudeKey()) {
+            log.info("AI: Claude model {}", props.claudeModel());
+            return new ClaudeClient(props, json);
+        }
+        if (props.hasGithubToken()) {
+            log.info("AI: GitHub Models model {}", props.githubModel());
+            return new GithubModelsClient(props, json);
+        }
         if (props.hasKey()) {
-            LoggerFactory.getLogger(AiConfig.class).info("AI: Gemini model {}", props.model());
+            log.info("AI: Gemini model {}", props.model());
             return new GeminiClient(props, json);
         }
-        LoggerFactory.getLogger(AiConfig.class).warn("AI: GEMINI_API_KEY not set, using demo answers");
+        log.warn("AI: no AI key set (ANTHROPIC_API_KEY, GITHUB_MODELS_TOKEN or GEMINI_API_KEY), using demo answers");
         return new DemoAiClient(json);
     }
 }
