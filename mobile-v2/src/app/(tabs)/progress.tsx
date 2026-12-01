@@ -5,6 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Sparkline } from '@/components/charts';
 import { Banner, Card, ErrorText, Loading, Screen } from '@/components/ui';
+import { WorkoutStats } from '@/components/workout-stats';
 import { api, type BestSet, type Trend, type WeeklySummary } from '@/lib/api';
 import { errorText, useI18n } from '@/lib/i18n';
 import { useToken } from '@/lib/session';
@@ -49,6 +50,8 @@ export default function ProgressScreen() {
   return (
     <Screen title={t('progress.title')} onRefresh={load}>
       <ErrorText message={error} />
+
+      <WorkoutStats />
 
       {summary && summary.exercises.length === 0 && (
         <Card style={styles.emptyCard}>

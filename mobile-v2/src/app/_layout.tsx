@@ -29,6 +29,9 @@ function RootStack() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="settings" options={{ presentation: 'modal' }} />
         <Stack.Screen name="calculator" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="exercises" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="exercise/[id]" />
+        <Stack.Screen name="workout-summary" options={{ presentation: 'modal' }} />
       </Stack.Protected>
       <Stack.Protected guard={!token}>
         <Stack.Screen name="onboarding" />

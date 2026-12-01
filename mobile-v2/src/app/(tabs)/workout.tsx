@@ -1,13 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Image, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Button, Card, ErrorText, Field, Loading, Screen, SectionTitle } from '@/components/ui';
 import { api, type LoggedSet, type PrefillRow } from '@/lib/api';
+import { confirmAsync } from '@/lib/confirm';
+import { findExercise } from '@/lib/exercises';
 import { errorText, useI18n } from '@/lib/i18n';
 import { useToken } from '@/lib/session';
 import { colors, radius, space, type } from '@/lib/theme';
+import { clock, discardWorkout, finishWorkout, getActive, sessionSets, startWorkout, type Active } from '@/lib/workouts';
 
 type Draft = { weight: string; reps: string };
 
@@ -31,13 +34,25 @@ export default function WorkoutScreen() {
   const [savingExercise, setSavingExercise] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [newExercise, setNewExercise] = useState('');
+  const router = useRouter();
+  const { add } = useLocalSearchParams<{ add?: string }>();
+  const [active, setActive] = useState<Active | null>(null);
+  const [now, setNow] = useState(Date.now());
+  const [busy, setBusy] = useState(false);
+  // Exercises added from the library: kept here so a reload from the server doesn't drop them.
+  const extra = useRef<PrefillRow[]>([]);
 
   const load = useCallback(async () => {
     try {
       const data = await api.today(token);
-      setRows(data.rows);
-      setDrafts(Object.fromEntries(data.rows.map((r) => [r.exercise, toDraft(r)])));
+      const merged = [
+        ...data.rows,
+        ...extra.current.filter((e) => !data.rows.some((r) => r.exercise.toLowerCase() === e.exercise.toLowerCase())),
+      ];
+      setRows(merged);
+      setDrafts(Object.fromEntries(merged.map((r) => [r.exercise, toDraft(r)])));
       setTodaySets(data.todaySets);
+      setActive(await getActive(token));
       setError(null);
     } catch (e) {
       setError(errorText(e, t));
@@ -68,6 +83,11 @@ export default function WorkoutScreen() {
     if (weight == null || reps == null) return;
     setSavingExercise(exercise);
     try {
+      if (!active) {
+        // Logging a set without pressing Start begins the workout automatically.
+        setActive(await startWorkout(token, todaySets));
+        setNow(Date.now());
+      }
       await api.logSet(token, exercise, weight, reps);
       await load();
     } catch (e) {
@@ -86,18 +106,67 @@ export default function WorkoutScreen() {
     }
   };
 
-  const addExercise = () => {
-    const name = newExercise.trim().replace(/\s+/g, ' ');
-    if (!name || rows.some((r) => r.exercise.toLowerCase() === name.toLowerCase())) return;
+  const addNamed = (raw: string) => {
+    const name = raw.trim().replace(/\s+/g, ' ');
+    if (!name) return;
     const row: PrefillRow = { exercise: name, hint: 'new' };
-    setRows((r) => [...r, row]);
-    setDrafts((d) => ({ ...d, [name]: toDraft(row) }));
+    if (!extra.current.some((e) => e.exercise.toLowerCase() === name.toLowerCase())) extra.current.push(row);
+    setRows((r) => (r.some((x) => x.exercise.toLowerCase() === name.toLowerCase()) ? r : [...r, row]));
+    setDrafts((d) => (d[name] ? d : { ...d, [name]: toDraft(row) }));
+  };
+
+  const addExercise = () => {
+    addNamed(newExercise);
     setNewExercise('');
+  };
+
+  // "Add to workout" in the library opens this tab with ?add=<exercise>.
+  useEffect(() => {
+    if (!add) return;
+    addNamed(String(add));
+    router.setParams({ add: '' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [add]);
+
+  useEffect(() => {
+    if (!active) return;
+    setNow(Date.now());
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [active]);
+
+  const start = async () => {
+    setActive(await startWorkout(token, todaySets));
+    setNow(Date.now());
+  };
+
+  const finish = async () => {
+    if (!active || busy) return;
+    const mine = sessionSets(active, todaySets);
+    if (mine.length === 0) {
+      if (await confirmAsync(t('workout.finishTitle'), t('workout.finishEmpty'), t('workout.finishNoSave'), t('workout.cancel'), true)) {
+        await discardWorkout(token);
+        setActive(null);
+      }
+      return;
+    }
+    if (!(await confirmAsync(t('workout.finishTitle'), t('workout.finishMsg'), t('workout.finish'), t('workout.cancel')))) return;
+    setBusy(true);
+    try {
+      const me = await api.me(token).catch(() => null);
+      const w = await finishWorkout(token, active, mine, me?.weightKg);
+      setActive(null);
+      router.push({ pathname: '/workout-summary', params: { id: w.id } });
+    } finally {
+      setBusy(false);
+    }
   };
 
   if (loading) return <Loading />;
 
   const volume = todaySets.reduce((s, x) => s + x.weightKg * x.reps, 0);
+  const mine = active ? sessionSets(active, todaySets) : [];
+  const mineVolume = mine.reduce((s, x) => s + x.weightKg * x.reps, 0);
   const setsBy = (exercise: string) => todaySets.filter((s) => s.exercise === exercise);
 
   return (
@@ -116,6 +185,47 @@ export default function WorkoutScreen() {
         }>
         <ErrorText message={error} />
 
+        {active ? (
+          <Card style={styles.live}>
+            <View style={styles.liveTop}>
+              <View style={styles.liveDot} />
+              <Text style={styles.liveLabel}>{t('workout.inProgress')}</Text>
+            </View>
+            <Text style={styles.liveClock}>{clock(now - active.start)}</Text>
+            <View style={styles.liveStats}>
+              <View>
+                <Text style={styles.liveNum}>{mine.length}</Text>
+                <Text style={styles.liveSub}>{t('workout.sets')}</Text>
+              </View>
+              <View>
+                <Text style={styles.liveNum}>{Math.round(mineVolume)}</Text>
+                <Text style={styles.liveSub}>{t('common.kg')}</Text>
+              </View>
+            </View>
+            <Button title={t('workout.finish')} icon="stop" variant="secondary" onPress={finish} loading={busy} />
+          </Card>
+        ) : (
+          <Card style={{ gap: space(3) }}>
+            <Text style={type.h2}>{t('workout.ready')}</Text>
+            <Text style={type.small}>{t('workout.readyHint')}</Text>
+            <Button title={t('workout.start')} icon="play" onPress={start} />
+          </Card>
+        )}
+
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push('/exercises')}
+          style={({ pressed }) => pressed && { opacity: 0.8 }}>
+          <Card style={styles.libCard}>
+            <Ionicons name="book-outline" size={22} color={colors.accent} />
+            <View style={{ flex: 1 }}>
+              <Text style={type.h3}>{t('workout.library')}</Text>
+              <Text style={type.small}>{t('workout.libraryHint')}</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color={colors.faint} />
+          </Card>
+        </Pressable>
+
         {rows.map((r) => {
           const d = drafts[r.exercise] ?? { weight: '', reps: '' };
           const weight = parseNum(d.weight);
@@ -123,9 +233,18 @@ export default function WorkoutScreen() {
           const needsReps = weight != null && reps == null;
           const isNew = r.hint != null;
           const done = setsBy(r.exercise);
+          const known = findExercise(r.exercise);
           return (
             <Card key={r.exercise} style={{ gap: space(3) }}>
               <View style={styles.rowHeader}>
+                {known && (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t('lib.technique')}
+                    onPress={() => router.push({ pathname: '/exercise/[id]', params: { id: known.id } })}>
+                    <Image source={known.image} style={styles.thumb} resizeMode="contain" />
+                  </Pressable>
+                )}
                 <Text style={[type.h2, { flex: 1 }]}>{ex(r.exercise)}</Text>
                 {!isNew && (
                   <View style={styles.lastPill}>
@@ -261,6 +380,23 @@ const styles = StyleSheet.create({
     paddingVertical: space(2),
   },
   divider: { width: 1, height: 16, backgroundColor: colors.border, marginHorizontal: space(1.5) },
+  live: { backgroundColor: colors.accent, gap: space(3) },
+  liveTop: { flexDirection: 'row', alignItems: 'center', gap: space(2) },
+  liveDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: '#FF5C5C' },
+  liveLabel: { fontSize: 12, fontWeight: '700', letterSpacing: 0.6, textTransform: 'uppercase', color: 'rgba(255,255,255,0.7)' },
+  liveClock: { fontSize: 46, fontWeight: '800', letterSpacing: -1, color: colors.accentInk, fontVariant: ['tabular-nums'] },
+  liveStats: { flexDirection: 'row', gap: space(8) },
+  liveNum: { fontSize: 24, fontWeight: '800', color: colors.accentInk, fontVariant: ['tabular-nums'] },
+  liveSub: { fontSize: 12, fontWeight: '600', color: 'rgba(255,255,255,0.7)' },
+  libCard: { flexDirection: 'row', alignItems: 'center', gap: space(3) },
+  thumb: {
+    width: 84,
+    height: 46,
+    borderRadius: radius.sm,
+    backgroundColor: '#FFFFFF',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+  },
   rowHeader: { flexDirection: 'row', alignItems: 'center', gap: space(2) },
   lastPill: {
     flexDirection: 'row',

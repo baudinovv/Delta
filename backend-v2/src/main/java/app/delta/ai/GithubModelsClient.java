@@ -102,6 +102,7 @@ public class GithubModelsClient implements AiClient {
 
     private JsonNode send(Map<String, Object> body) {
         try {
+            // GitHub answers with a text/plain content type, so read the body as a string and parse it here.
             String raw = http.post()
                     .uri("/chat/completions")
                     .header("Authorization", "Bearer " + props.githubToken())

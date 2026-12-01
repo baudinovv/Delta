@@ -79,6 +79,7 @@ export default function HomeScreen() {
           </View>
           <View style={styles.actions}>
             <Action icon="calculator" title={t('home.calc')} sub={t('home.calcSub')} onPress={() => router.push('/calculator')} />
+            <Action icon="body" title={t('home.exercises')} sub={t('home.exercisesSub')} onPress={() => router.push('/exercises')} />
           </View>
 
           <SectionTitle>{t('home.calories7')}</SectionTitle>
