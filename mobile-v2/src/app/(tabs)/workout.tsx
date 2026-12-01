@@ -6,7 +6,6 @@ import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput,
 import { Button, Card, ErrorText, Field, Loading, Screen, SectionTitle } from '@/components/ui';
 import { api, type LoggedSet, type PrefillRow } from '@/lib/api';
 import { errorText, useI18n } from '@/lib/i18n';
-import { programs, type ProgramDay } from '@/lib/programs';
 import { useToken } from '@/lib/session';
 import { colors, radius, space, type } from '@/lib/theme';
 
@@ -24,12 +23,7 @@ const parseNum = (s: string) => {
 
 export default function WorkoutScreen() {
   const token = useToken();
-  const { t, ex, lang } = useI18n();
-  const ru = lang === 'ru';
-  const [programIndex, setProgramIndex] = useState(0);
-  const [dayIndex, setDayIndex] = useState(0);
-  const [active, setActive] = useState<{ name: string; day: ProgramDay } | null>(null);
-  const [extraRows, setExtraRows] = useState<PrefillRow[]>([]);
+  const { t, ex } = useI18n();
   const [rows, setRows] = useState<PrefillRow[]>([]);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [todaySets, setTodaySets] = useState<LoggedSet[]>([]);
@@ -42,7 +36,7 @@ export default function WorkoutScreen() {
     try {
       const data = await api.today(token);
       setRows(data.rows);
-      setDrafts((previous) => ({ ...Object.fromEntries(data.rows.map((r) => [r.exercise, toDraft(r)])), ...previous }));
+      setDrafts(Object.fromEntries(data.rows.map((r) => [r.exercise, toDraft(r)])));
       setTodaySets(data.todaySets);
       setError(null);
     } catch (e) {
@@ -92,33 +86,11 @@ export default function WorkoutScreen() {
     }
   };
 
-  const visibleRows: PrefillRow[] = active ? [
-    ...active.day.exercises.map((target) => rows.find((r) => r.exercise.toLowerCase() === target.exercise.toLowerCase())
-      ?? { exercise: target.exercise, hint: 'new' }),
-    ...extraRows,
-  ] : [...rows, ...extraRows.filter((extra) => !rows.some((r) => r.exercise.toLowerCase() === extra.exercise.toLowerCase()))];
-
-  const startProgram = () => {
-    const program = programs[programIndex];
-    const day = program.days[dayIndex];
-    setActive({ name: program.name, day });
-    setExtraRows([]);
-    setDrafts((previous) => {
-      const next = { ...previous };
-      for (const target of day.exercises) {
-        const row = rows.find((r) => r.exercise.toLowerCase() === target.exercise.toLowerCase());
-        const name = row?.exercise ?? target.exercise;
-        next[name] = { weight: previous[name]?.weight || (row?.weightKg != null ? String(row.weightKg) : ''), reps: String(target.reps) };
-      }
-      return next;
-    });
-  };
-
   const addExercise = () => {
     const name = newExercise.trim().replace(/\s+/g, ' ');
-    if (!name || visibleRows.some((r) => r.exercise.toLowerCase() === name.toLowerCase())) return;
+    if (!name || rows.some((r) => r.exercise.toLowerCase() === name.toLowerCase())) return;
     const row: PrefillRow = { exercise: name, hint: 'new' };
-    setExtraRows((r) => [...r, row]);
+    setRows((r) => [...r, row]);
     setDrafts((d) => ({ ...d, [name]: toDraft(row) }));
     setNewExercise('');
   };
@@ -126,7 +98,7 @@ export default function WorkoutScreen() {
   if (loading) return <Loading />;
 
   const volume = todaySets.reduce((s, x) => s + x.weightKg * x.reps, 0);
-  const setsBy = (exercise: string) => todaySets.filter((s) => s.exercise.toLowerCase() === exercise.toLowerCase());
+  const setsBy = (exercise: string) => todaySets.filter((s) => s.exercise === exercise);
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -144,40 +116,13 @@ export default function WorkoutScreen() {
         }>
         <ErrorText message={error} />
 
-        <SectionTitle>{ru ? 'Готовые программы' : 'Workout programs'}</SectionTitle>
-        <Card style={{ gap: space(3) }}>
-          {programs.map((program, index) => (
-            <Pressable key={program.name} accessibilityRole="button" accessibilityState={{ selected: programIndex === index }}
-              onPress={() => { setProgramIndex(index); setDayIndex(0); }}
-              style={[styles.programOption, programIndex === index && styles.programSelected]}>
-              <Text style={type.h3}>{program.name}</Text>
-              <Text style={type.small}>{ru ? program.ru : program.description}</Text>
-            </Pressable>
-          ))}
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space(2) }}>
-            {programs[programIndex].days.map((day, index) => (
-              <Button key={day.name} title={ru ? day.ru : day.name} size="md"
-                variant={dayIndex === index ? 'primary' : 'secondary'} onPress={() => setDayIndex(index)} />
-            ))}
-          </View>
-          <Text style={type.small}>{programs[programIndex].days[dayIndex].exercises.map((target) => `${ex(target.exercise)} · ${target.sets} × ${target.reps}`).join('\n')}</Text>
-          <Button title={ru ? 'Начать тренировку по программе' : 'Start program workout'} icon="play" onPress={startProgram} disabled={savingExercise !== null} />
-          <Text style={type.small}>{ru ? 'Начни с лёгкого веса, соблюдай технику и отдыхай 1–2 минуты между подходами.' : 'Start with light weights, use good form and rest 1–2 minutes between sets.'}</Text>
-        </Card>
-        {active && <Card style={{ gap: space(2) }}>
-          <Text style={type.h2}>{active.name} · {ru ? active.day.ru : active.day.name}</Text>
-          <Text style={type.small}>{ru ? 'Подходы за сегодня' : 'Sets logged today'}: {active.day.exercises.reduce((sum, target) => sum + Math.min(target.sets, setsBy(target.exercise).length), 0)} / {active.day.exercises.reduce((sum, target) => sum + target.sets, 0)}</Text>
-          <Button title={ru ? 'Вернуться к обычной тренировке' : 'Back to regular workout'} variant="secondary" onPress={() => { setActive(null); setExtraRows([]); }} disabled={savingExercise !== null} />
-        </Card>}
-
-        {visibleRows.map((r) => {
+        {rows.map((r) => {
           const d = drafts[r.exercise] ?? { weight: '', reps: '' };
           const weight = parseNum(d.weight);
           const reps = parseNum(d.reps);
           const needsReps = weight != null && reps == null;
           const isNew = r.hint != null;
           const done = setsBy(r.exercise);
-          const target = active?.day.exercises.find((item) => item.exercise.toLowerCase() === r.exercise.toLowerCase());
           return (
             <Card key={r.exercise} style={{ gap: space(3) }}>
               <View style={styles.rowHeader}>
@@ -191,7 +136,6 @@ export default function WorkoutScreen() {
                   </View>
                 )}
               </View>
-              {target && <Text style={type.small}>{ru ? 'План' : 'Target'}: {target.sets} × {target.reps} · {Math.min(done.length, target.sets)}/{target.sets} {done.length >= target.sets ? '✓' : ''}</Text>}
               {isNew && <Text style={type.small}>{t('workout.new')}</Text>}
 
               {done.length > 0 && (
@@ -307,8 +251,6 @@ function Stepper(props: {
 }
 
 const styles = StyleSheet.create({
-  programOption: { padding: space(3), gap: space(1), borderWidth: 1, borderColor: colors.border, borderRadius: radius.md },
-  programSelected: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
   todayStats: {
     flexDirection: 'row',
     alignItems: 'baseline',
