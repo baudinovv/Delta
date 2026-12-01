@@ -102,7 +102,7 @@ public class GithubModelsClient implements AiClient {
 
     private JsonNode send(Map<String, Object> body) {
         try {
-            JsonNode r = http.post()
+            String raw = http.post()
                     .uri("/chat/completions")
                     .header("Authorization", "Bearer " + props.githubToken())
                     .header("Accept", "application/vnd.github+json")
@@ -110,9 +110,12 @@ public class GithubModelsClient implements AiClient {
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(body)
                     .retrieve()
-                    .body(JsonNode.class);
-            if (r == null) throw unavailable();
-            return r;
+                    .body(String.class);
+            if (raw == null || raw.isBlank()) throw unavailable();
+            return json.readTree(raw);
+        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+            log.warn("GitHub Models returned unreadable data: {}", e.getMessage());
+            throw unavailable();
         } catch (HttpClientErrorException.TooManyRequests e) {
             throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "AI_RATE_LIMIT",
                     "The free AI limit is reached for now. Try again later.");

@@ -224,6 +224,16 @@ const en = {
   'ex.Squat': 'Squat',
   'ex.Bench Press': 'Bench Press',
   'ex.Seated Row': 'Seated Row',
+  'ex.Dumbbell Shoulder Press': 'Dumbbell Shoulder Press',
+  'ex.Leg Press': 'Leg Press',
+  'ex.Lat Pulldown': 'Lat Pulldown',
+  'ex.Dumbbell Bench Press': 'Dumbbell Bench Press',
+  'ex.Leg Curl': 'Leg Curl',
+  'ex.Calf Raise': 'Calf Raise',
+  'ex.Lateral Raise': 'Lateral Raise',
+  'ex.Triceps Pushdown': 'Triceps Pushdown',
+  'ex.Face Pull': 'Face Pull',
+  'ex.Biceps Curl': 'Biceps Curl',
 };
 
 type Key = keyof typeof en;
@@ -449,6 +459,16 @@ const ru: Record<Key, string> = {
   'ex.Squat': 'Присед',
   'ex.Bench Press': 'Жим лёжа',
   'ex.Seated Row': 'Тяга сидя',
+  'ex.Dumbbell Shoulder Press': 'Жим гантелей над головой',
+  'ex.Leg Press': 'Жим ногами',
+  'ex.Lat Pulldown': 'Тяга верхнего блока',
+  'ex.Dumbbell Bench Press': 'Жим гантелей лёжа',
+  'ex.Leg Curl': 'Сгибание ног',
+  'ex.Calf Raise': 'Подъём на носки',
+  'ex.Lateral Raise': 'Разведение гантелей в стороны',
+  'ex.Triceps Pushdown': 'Разгибание рук на блоке',
+  'ex.Face Pull': 'Тяга блока к лицу',
+  'ex.Biceps Curl': 'Сгибание рук на бицепс',
 };
 
 const dicts: Record<Lang, Record<Key, string>> = { en, ru };
