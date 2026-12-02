@@ -17,6 +17,10 @@ public class AiConfig {
             log.info("AI: Claude model {}", props.claudeModel());
             return new ClaudeClient(props, json);
         }
+        if (props.hasDeepseekKey()) {
+            log.info("AI: DeepSeek model {}", props.deepseekModel());
+            return new DeepSeekClient(props, json);
+        }
         if (props.hasGithubToken()) {
             log.info("AI: GitHub Models model {}", props.githubModel());
             return new GithubModelsClient(props, json);
@@ -25,7 +29,7 @@ public class AiConfig {
             log.info("AI: Gemini model {}", props.model());
             return new GeminiClient(props, json);
         }
-        log.warn("AI: no AI key set (ANTHROPIC_API_KEY, GITHUB_MODELS_TOKEN or GEMINI_API_KEY), using demo answers");
+        log.warn("AI: no AI key set (ANTHROPIC_API_KEY, DEEPSEEK_API_KEY, GITHUB_MODELS_TOKEN or GEMINI_API_KEY), using demo answers");
         return new DemoAiClient(json);
     }
 }

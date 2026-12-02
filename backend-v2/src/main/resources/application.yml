@@ -28,3 +28,5 @@ delta:
     claude-model: ${CLAUDE_MODEL:claude-sonnet-5-5}
     github-token: ${GITHUB_MODELS_TOKEN:}
     github-model: ${GITHUB_MODEL:openai/gpt-4.1}
+    deepseek-api-key: ${DEEPSEEK_API_KEY:}
+    deepseek-model: ${DEEPSEEK_MODEL:deepseek-flash}
