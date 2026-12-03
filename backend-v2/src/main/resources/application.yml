@@ -1,0 +1,32 @@
+server:
+  port: ${PORT:8080}
+
+spring:
+  application:
+    name: delta-backend
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/delta}
+    username: ${DB_USER:delta}
+    password: ${DB_PASSWORD:delta}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none
+  flyway:
+    enabled: true
+
+delta:
+  zone: Asia/Almaty
+  default-exercises:
+    - Squat
+    - Bench Press
+    - Seated Row
+  ai:
+    gemini-api-key: ${GEMINI_API_KEY:}
+    model: ${GEMINI_MODEL:gemini-2.5-flash}
+    anthropic-api-key: ${ANTHROPIC_API_KEY:}
+    claude-model: ${CLAUDE_MODEL:claude-sonnet-5-5}
+    github-token: ${GITHUB_MODELS_TOKEN:}
+    github-model: ${GITHUB_MODEL:openai/gpt-4.1}
+    deepseek-api-key: ${DEEPSEEK_API_KEY:}
+    deepseek-model: ${DEEPSEEK_MODEL:deepseek-flash}
