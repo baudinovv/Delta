@@ -1,9 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Image, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ExerciseImage } from '@/components/exercise-image';
 import { Card, Field, IconButton } from '@/components/ui';
 import { CATEGORIES, EXERCISES, type Category } from '@/lib/exercises';
 import { useI18n } from '@/lib/i18n';
@@ -36,7 +37,7 @@ export default function ExercisesScreen() {
       <ScrollView contentContainerStyle={[styles.content, webFrame]} keyboardShouldPersistTaps="handled">
         <Field placeholder={t('lib.search')} value={q} onChangeText={setQ} maxLength={40} />
 
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pills}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={styles.pills}>
           {(['all', ...CATEGORIES] as const).map((c) => (
             <Pressable
               key={c}
@@ -60,12 +61,12 @@ export default function ExercisesScreen() {
             onPress={() => router.push({ pathname: '/exercise/[id]', params: { id: e.id } })}
             style={({ pressed }) => pressed && { opacity: 0.8 }}>
             <Card style={{ padding: 0 }}>
-              <Image source={e.image} style={styles.img} resizeMode="contain" />
+              <ExerciseImage source={e.image} inset={space(8)} topRadius={radius.lg} />
               <View style={styles.cardBody}>
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={type.h3}>{ex(e.name)}</Text>
                   <Text style={type.small} numberOfLines={1}>
-                    {t(`cat.${e.category}`)} · {e.primary.map((m) => t(`muscle.${m}`)).join(', ')}
+                    {e.primary.map((m) => t(`muscle.${m}`)).join(', ')} · {t(`eq.${e.equipment}`)}
                   </Text>
                 </View>
                 <Ionicons name="chevron-forward" size={20} color={colors.faint} />
@@ -93,12 +94,5 @@ const styles = StyleSheet.create({
   },
   pillOn: { backgroundColor: colors.accent, borderColor: colors.accent },
   pillText: { fontSize: 14, fontWeight: '700', color: colors.text },
-  img: {
-    width: '100%',
-    aspectRatio: 1000 / 550,
-    backgroundColor: '#FFFFFF',
-    borderTopLeftRadius: radius.lg,
-    borderTopRightRadius: radius.lg,
-  },
   cardBody: { flexDirection: 'row', alignItems: 'center', gap: space(2), padding: space(4) },
 });

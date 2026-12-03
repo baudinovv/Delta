@@ -505,8 +505,8 @@ const styles = StyleSheet.create({
   programSelected: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
   libCard: { flexDirection: 'row', alignItems: 'center', gap: space(3) },
   thumb: {
-    width: 84,
-    height: 46,
+    width: 96,
+    height: 53,
     borderRadius: radius.sm,
     backgroundColor: '#FFFFFF',
     borderWidth: StyleSheet.hairlineWidth,

@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Image, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ExerciseImage } from '@/components/exercise-image';
 import { Button, Card, IconButton } from '@/components/ui';
 import { exerciseById, type Muscle } from '@/lib/exercises';
 import { useI18n } from '@/lib/i18n';
@@ -29,7 +30,8 @@ export default function ExerciseScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.screen} edges={Platform.OS === 'ios' ? ['bottom'] : ['top', 'bottom']}>
+    // opened as a normal screen (not a sheet), so it needs the top safe area on every platform
+    <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
       <View style={[styles.head, webFrame]}>
         <IconButton icon="chevron-back" label="back" onPress={close} />
         <Text style={[type.h2, { flex: 1 }]} numberOfLines={1}>
@@ -40,7 +42,7 @@ export default function ExerciseScreen() {
       {e && (
         <ScrollView contentContainerStyle={[styles.content, webFrame]}>
           <Card style={{ padding: 0, overflow: 'hidden' }}>
-            <Image source={e.image} style={styles.img} resizeMode="contain" />
+            <ExerciseImage source={e.image} inset={space(8)} />
           </Card>
           <Text style={[type.small, { fontSize: 13 }]}>{t('lib.imgNote')}</Text>
 
@@ -115,7 +117,6 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   head: { flexDirection: 'row', alignItems: 'center', gap: space(3), padding: space(4), paddingBottom: space(2) },
   content: { padding: space(4), paddingBottom: space(16), gap: space(3) },
-  img: { width: '100%', aspectRatio: 1000 / 550, backgroundColor: '#FFFFFF' },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: space(2) },
   tag: {
     flexDirection: 'row',
